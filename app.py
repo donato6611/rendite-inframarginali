@@ -8,7 +8,21 @@ def carica_dati():
     fonti = ['Geothermal', 'Hydro', 'Photovoltaic', 'Wind']
     tabella = pd.read_excel('tabella_richiesta.xlsx')
     tabella['anno'] = tabella['data'].astype(str).str[:4]
-    return fonti, tabella
+    df_mgp = pd.read_excel('medie orarie mgp.xlsx', sheet_name='totali')
+    df_mgp['anno'] = df_mgp['anno'].astype(str)
+    tabella_mgp = df_mgp.pivot_table(index='anno', columns='Fonte', values='MWh medi', aggfunc='first')
+    tabella_mgp = tabella_mgp.reindex(columns=fonti)
+    tabella_mgp = tabella_mgp.round(2)
+    risultati = {}
+    for fonte in fonti:
+        if fonte in tabella.columns:
+            media_oraria = tabella.groupby('anno')[fonte].mean().round(2)
+            risultati[fonte] = media_oraria
+    df_media = pd.DataFrame(risultati)
+    df_media.index.name = 'Anno'
+    percentuali_mgp = tabella_mgp / df_media
+    percentuali_mgp = percentuali_mgp.clip(upper=1).round(3)
+    return fonti, tabella, df_media, percentuali_mgp
 
 def main():
     st.title('Analisi rendite inframarginali fonti rinnovabili in MGP dal 2020 al 2025')
@@ -29,7 +43,7 @@ def main():
     except FileNotFoundError:
         st.warning('PDF esplicativo non trovato. Assicurati che il file Procedura_di_Calcolo_delle_Rendite_Inframarginali.pdf sia presente nella cartella del progetto.')
     try:
-        fonti, tabella = carica_dati()
+        fonti, tabella, df_media, percentuali_mgp = carica_dati()
     except Exception as e:
         st.error(f"Errore nel caricamento dei dati: {e}")
         return
@@ -72,8 +86,12 @@ def main():
             energia_fonte = tab[fonte] if fonte in tab.columns else 0
             anno_col = tab['anno']
             mese_col = tab['mese']
-            # Non serve più percentuali_mgp, si assume energia_fonte già filtrata
-            energia_mgp = energia_fonte
+            try:
+                perc_mgp = [percentuali_mgp.loc[a, fonte] if a in percentuali_mgp.index and fonte in percentuali_mgp.columns else 0 for a in anno_col]
+            except Exception as e:
+                st.error('Tabella percentuali_mgp non trovata: assicurati di aver eseguito la cella di calcolo delle percentuali!')
+                return
+            energia_mgp = energia_fonte * perc_mgp
             prezzo_zonale = tab['media prezzi zonali']
             costo_var = costi_variabili[fonte]
             delta = []
