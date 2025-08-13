@@ -29,15 +29,9 @@ def main():
 
     # --- Visualizzazione PDF esplicativo ---
     import base64
-    st.header('Documento esplicativo PDF')
+    st.header('Scarica il documento esplicativo PDF')
     pdf_path = 'Procedura_di_Calcolo_delle_Rendite_Inframarginali.pdf'
-    mostra_pdf = st.checkbox('Visualizza il documento esplicativo PDF', value=False)
     try:
-        with open(pdf_path, 'rb') as f:
-            base64_pdf = base64.b64encode(f.read()).decode('utf-8')
-        if mostra_pdf:
-            pdf_display = f'<iframe src="data:application/pdf;base64,{base64_pdf}" width="700" height="900" type="application/pdf"></iframe>'
-            st.markdown(pdf_display, unsafe_allow_html=True)
         with open(pdf_path, 'rb') as f:
             st.download_button('Scarica il PDF esplicativo', f, file_name='Procedura_di_Calcolo_delle_Rendite_Inframarginali.pdf')
     except FileNotFoundError:
